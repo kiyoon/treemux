@@ -321,6 +321,21 @@ exit_if_pane_too_narrow() {
 	fi
 }
 
+exit_if_init_file_not_found() {
+	local init_file="$TREE_NVIM_INIT_FILE"
+	case "$init_file" in
+		*'$'*) return ;;    # Neovim expands environment variables.
+		"~/"*) init_file="$HOME/${init_file#"~/"}" ;;
+		/*) ;;
+		*) return ;;    # empty, NONE, NORC, or a relative path
+	esac
+
+	if [ ! -r "$init_file" ]; then
+		display_message "treemux: init file not found: $TREE_NVIM_INIT_FILE"
+		exit
+	fi
+}
+
 toggle_sidebar() {
 	if has_sidebar; then
 		kill_sidebar
@@ -330,6 +345,7 @@ toggle_sidebar() {
 		# fi
 	else
 		exit_if_pane_too_narrow
+		exit_if_init_file_not_found
 
 		if sidebar_left; then
 			create_sidebar "left"
