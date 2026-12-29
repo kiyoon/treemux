@@ -25,7 +25,7 @@ NVIM_ADDR="$("$SCRIPTS_DIR"/tmux_current_window_nvim_addr.sh | xargs)"
 python_command="$(python_command)"
 python_realpath() {
 	# Cross-platform realpath
-	"$python_command" -c "import os; print(os.path.realpath('$1'))"
+	"$python_command" -c "import os, sys; print(os.path.realpath(sys.argv[1]))" "$1"
 }
 FILE="$(python_realpath "$1")"
 
@@ -43,7 +43,7 @@ else
 	# echo "Found nvim instance at $NVIM_ADDR"
 	open_focus="$(open_focus)"
 
-	"$python_command" "$SCRIPTS_DIR"/nvim_command.py "$NVIM_ADDR" "edit $FILE" 0
+	"$python_command" "$SCRIPTS_DIR"/nvim_command.py "$NVIM_ADDR" "edit" 0 "$FILE"
 	if [ "$open_focus" = "editor" ]; then
 		"$python_command" "$SCRIPTS_DIR"/nvim_command.py "$NVIM_ADDR" 'call system("tmux select-pane -t $TMUX_PANE")' 0
 	fi
