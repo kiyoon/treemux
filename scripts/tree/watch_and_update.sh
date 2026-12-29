@@ -12,7 +12,16 @@ fi
 
 CURRENT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
-source "$CURRENT_DIR"/awk_helper.sh
+# Prints the current working directory of a process.
+get_process_cwd() {
+	if [[ -e "/proc/$1/cwd" ]]; then
+		readlink "/proc/$1/cwd"
+	else
+		# MacOS. With -Fn, lsof prints the whole path on a line starting with "n".
+		# It escapes special characters with backslashes, and printf %b restores them.
+		printf '%b\n' "$(lsof -a -d cwd -p "$1" -Fn 2> /dev/null | sed -n 's/^n//p')"
+	fi
+}
 
 MAIN_PANE_ID="$1"
 SIDE_PANE_ID="$2"
@@ -46,9 +55,7 @@ then
 fi
 
 echo "Watching main pane (pid = $main_pane_pid)"
-main_pane_prevcwd=$(lsof -a -d cwd -p "$main_pane_pid" 2> /dev/null | awk_by_name '{print $(f["NAME"])}' | tail -n +2)
-# This does not work on MacOS.
-#main_pane_prevcwd=$(readlink -f "/proc/$main_pane_pid/cwd")
+main_pane_prevcwd=$(get_process_cwd "$main_pane_pid")
 side_pane_root="$main_pane_prevcwd"
 
 # `tmux display` doesn't match strictly and it will give you any pane if not found.
@@ -108,10 +115,8 @@ while [[ $main_pane_exists -eq 1 ]] && [[ $side_pane_exists -eq 1 ]]; do
 	# 	fi
 	# fi
 
-	main_pane_cwd=$(lsof -a -d cwd -p "$main_pane_pid" 2> /dev/null | awk_by_name '{print $(f["NAME"])}' | tail -n +2)
-	# This does not work on MacOS.
-	#main_pane_cwd=$(readlink -f "/proc/$main_pane_pid/cwd")
-	echo $main_pane_cwd
+	main_pane_cwd=$(get_process_cwd "$main_pane_pid")
+	echo "$main_pane_cwd"
 
 	if [[ -z "$main_pane_cwd" ]]
 	then
@@ -152,7 +157,7 @@ while [[ $main_pane_exists -eq 1 ]] && [[ $side_pane_exists -eq 1 ]]; do
 				# The main pane is going to a parent directory, but not exiting the root directory
 				# Close the child directory
 				# Similar logic as above but with close
-				main_pane_child_dir=${main_pane_prevcwd#$main_pane_cwd/}
+				main_pane_child_dir=${main_pane_prevcwd#"$main_pane_cwd"/}
 				main_pane_first_child="$main_pane_cwd/${main_pane_child_dir%%/*}"
 				echo "Closing directory: $main_pane_first_child"
 				new_root_dir=$("$PYTHON_COMMAND" "$CURRENT_DIR/go_parent.py" "$NVIM_ADDR" "$main_pane_first_child" "$side_pane_root")
