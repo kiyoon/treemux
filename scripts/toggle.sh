@@ -154,6 +154,30 @@ desired_sidebar_size() {
 	fi
 }
 
+# Runs a shell command in a new tmux pane, inside NVIMTREE_ROOT_DIR.
+# Usage: tmux_run_in_root_dir <shell command> <tmux command> [tmux args..]
+#
+# A directory name can contain anything, so it must never become part of a command:
+# - The shell command gets it as "$TREEMUX_ROOT_DIR". Quoting it instead is not portable,
+#   because fish treats backslashes in single quotes differently from POSIX shells.
+# - `tmux -c` is not used because it expands formats, including #(shell command).
+tmux_run_in_root_dir() {
+	local shell_command="$1"
+	shift
+
+	local root_dir="$NVIMTREE_ROOT_DIR"
+	# tmux parses a trailing semicolon as a command separator.
+	if [[ "$root_dir" == *";" ]]; then
+		root_dir="${root_dir%;}\\;"
+	fi
+
+	local default_shell="$(tmux show-options -gqv default-shell)"
+
+	# With multiple arguments, tmux executes them directly without another shell.
+	tmux "$@" env "TREEMUX_ROOT_DIR=$root_dir" "${default_shell:-/bin/sh}" -c \
+		"cd \"\$TREEMUX_ROOT_DIR\"; $shell_command"
+}
+
 # tmux version 2.0 and below requires different argument for `join-pane`
 use_inverted_size() {
 	[ tmux_version_int -le 20 ]
@@ -195,8 +219,9 @@ split_sidebar_left() {
         exit 1
     fi
 
-    local sidebar_id="$(tmux new-window -c "$NVIMTREE_ROOT_DIR" -P -F "#{pane_id}" \
-        "$NVIM_COMMAND '$NVIMTREE_ROOT_DIR' --listen '$nvim_addr' ${common_args}")"
+    local sidebar_id="$(tmux_run_in_root_dir \
+        "$NVIM_COMMAND \"\$TREEMUX_ROOT_DIR\" --listen '$nvim_addr' ${common_args}" \
+        new-window -P -F "#{pane_id}")"
 
 	tmux join-pane -hb -l "$sidebar_size" -t "$PANE_ID" -s "$sidebar_id"
 
@@ -204,10 +229,11 @@ split_sidebar_left() {
 	then
 		"$CURRENT_DIR/tree/watch_and_update.sh" "$PANE_ID" "$sidebar_id" "$NVIMTREE_ROOT_DIR" "$nvim_addr" "$REFRESH_INTERVAL" "$REFRESH_INTERVAL_INACTIVE_PANE" "$REFRESH_INTERVAL_INACTIVE_WINDOW" "$NVIM_COMMAND" "$PYTHON_COMMAND" &>/dev/null &
 	else
-		local sidebar_id2="$(tmux split-window -h -l "$sidebar_size" -c "$NVIMTREE_ROOT_DIR" -P -F "#{pane_id}" \
+		local sidebar_id2="$(tmux_run_in_root_dir \
 			"'$CURRENT_DIR/tree/watch_and_update.sh' '$PANE_ID' '$sidebar_id' \
-			'$NVIMTREE_ROOT_DIR' '$nvim_addr' "$REFRESH_INTERVAL" "$REFRESH_INTERVAL_INACTIVE_PANE" "$REFRESH_INTERVAL_INACTIVE_WINDOW" \
-			'$NVIM_COMMAND' '$PYTHON_COMMAND'; sleep 100")"
+			\"\$TREEMUX_ROOT_DIR\" '$nvim_addr' "$REFRESH_INTERVAL" "$REFRESH_INTERVAL_INACTIVE_PANE" "$REFRESH_INTERVAL_INACTIVE_WINDOW" \
+			'$NVIM_COMMAND' '$PYTHON_COMMAND'; sleep 100" \
+			split-window -h -l "$sidebar_size" -P -F "#{pane_id}")"
 	fi
 	echo "$sidebar_id"
 }
@@ -245,18 +271,19 @@ split_sidebar_right() {
         exit 1
     fi
 
-    local sidebar_id="$(tmux split-window -h -l "$sidebar_size" -c "$NVIMTREE_ROOT_DIR" -P -F "#{pane_id}" \
-        "$NVIM_COMMAND '$NVIMTREE_ROOT_DIR' --listen '$nvim_addr' ${common_args}")"
+    local sidebar_id="$(tmux_run_in_root_dir \
+        "$NVIM_COMMAND \"\$TREEMUX_ROOT_DIR\" --listen '$nvim_addr' ${common_args}" \
+        split-window -h -l "$sidebar_size" -P -F "#{pane_id}")"
 
 	if [[ $ENABLE_DEBUG_PANE -eq 0 ]]
 	then
 		"$CURRENT_DIR/tree/watch_and_update.sh" "$PANE_ID" "$sidebar_id" "$NVIMTREE_ROOT_DIR" "$nvim_addr" "$REFRESH_INTERVAL" "$REFRESH_INTERVAL_INACTIVE_PANE" "$REFRESH_INTERVAL_INACTIVE_WINDOW" "$NVIM_COMMAND" "$PYTHON_COMMAND" &> /dev/null &
 	else
-		local sidebar_id2="$(tmux new-window -c "$NVIMTREE_ROOT_DIR" -P -F "#{pane_id}" \
+		local sidebar_id2="$(tmux_run_in_root_dir \
 			"'$CURRENT_DIR/tree/watch_and_update.sh' '$PANE_ID' '$sidebar_id' \
-			'$NVIMTREE_ROOT_DIR' '$nvim_addr' "$REFRESH_INTERVAL" "$REFRESH_INTERVAL_INACTIVE_PANE" "$REFRESH_INTERVAL_INACTIVE_WINDOW" \
-			'$NVIM_COMMAND' '$PYTHON_COMMAND'; sleep 100 \
-			")"
+			\"\$TREEMUX_ROOT_DIR\" '$nvim_addr' "$REFRESH_INTERVAL" "$REFRESH_INTERVAL_INACTIVE_PANE" "$REFRESH_INTERVAL_INACTIVE_WINDOW" \
+			'$NVIM_COMMAND' '$PYTHON_COMMAND'; sleep 100" \
+			new-window -P -F "#{pane_id}")"
 		tmux join-pane -hb -l "$sidebar_size" -t "$PANE_ID" -s "$sidebar_id2"
 	fi
 	echo "$sidebar_id"

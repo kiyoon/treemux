@@ -81,14 +81,18 @@ sidebar_file() {
 }
 
 directory_in_sidebar_file() {
-	local pane_current_path="$1"
-	\grep -q "^${pane_current_path}"$'\t' "$(sidebar_file)" 2>/dev/null
+	[ -n "$(width_from_sidebar_file "$1")" ]
 }
 
+# The directory is passed through the environment so that awk compares it literally.
 width_from_sidebar_file() {
-	local pane_current_path="$1"
-	\grep "^${pane_current_path}"$'\t' "$(sidebar_file)" |
-		cut -f2
+	LC_ALL=C TREEMUX_DIR="$1" awk '
+		BEGIN { prefix = ENVIRON["TREEMUX_DIR"] "\t" }
+		index($0, prefix) == 1 {
+			width = substr($0, length(prefix) + 1)
+			if (width ~ /^[0-9]+$/) { print width; exit }
+		}
+	' "$(sidebar_file)" 2>/dev/null
 }
 
 # function is used to get "clean" integer version number. Examples:
