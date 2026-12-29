@@ -154,6 +154,12 @@ desired_sidebar_size() {
 	fi
 }
 
+# The shell that tmux uses to run commands in new panes.
+default_shell() {
+	local shell="$(tmux show-options -gqv default-shell)"
+	echo "${shell:-/bin/sh}"
+}
+
 # Runs a shell command in a new tmux pane, inside NVIMTREE_ROOT_DIR.
 # Usage: tmux_run_in_root_dir <shell command> <tmux command> [tmux args..]
 #
@@ -171,10 +177,8 @@ tmux_run_in_root_dir() {
 		root_dir="${root_dir%;}\\;"
 	fi
 
-	local default_shell="$(tmux show-options -gqv default-shell)"
-
 	# With multiple arguments, tmux executes them directly without another shell.
-	tmux "$@" env "TREEMUX_ROOT_DIR=$root_dir" "${default_shell:-/bin/sh}" -c \
+	tmux "$@" env "TREEMUX_ROOT_DIR=$root_dir" "$(default_shell)" -c \
 		"cd \"\$TREEMUX_ROOT_DIR\"; $shell_command"
 }
 
@@ -321,12 +325,23 @@ exit_if_pane_too_narrow() {
 	fi
 }
 
+# Expands environment variables in the init file path the way the sidebar will see them.
+# The variables can be set in the shell's startup files, so ask Neovim in the same shell.
+expand_init_file() {
+	TREEMUX_INIT_FILE="$TREE_NVIM_INIT_FILE" "$(default_shell)" -c "$NVIM_COMMAND --clean --headless \
+		--cmd 'lua io.stdout:write((vim.env.TREEMUX_INIT_FILE:gsub(\"%\${?([%w_]+)}?\", vim.env)))' \
+		--cmd 'qall!'" 2>/dev/null
+}
+
 exit_if_init_file_not_found() {
 	local init_file="$TREE_NVIM_INIT_FILE"
+	if [[ "$init_file" == *'$'* ]]; then
+		init_file="$(expand_init_file)"
+	fi
+
 	case "$init_file" in
-		*'$'*) return ;;    # Neovim expands environment variables.
 		"~/"*) init_file="$HOME/${init_file#"~/"}" ;;
-		/*) ;;
+		/* | '$'*) ;;    # A variable that is still there is not set.
 		*) return ;;    # empty, NONE, NORC, or a relative path
 	esac
 

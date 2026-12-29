@@ -59,14 +59,14 @@ Add plugin to the list of TPM plugins in `.tmux.conf`:
 
 ```tmux
 set -g @treemux-tree-client 'nvim-tree'  # or 'neo-tree'
-set -g @treemux-tree-nvim-init-file '~/.tmux/plugins/treemux/configs/treemux_init.lua'
+set -g @treemux-tree-nvim-init-file '$TMUX_PLUGIN_MANAGER_PATH/treemux/configs/treemux_init.lua'
 set -g @plugin 'kiyoon/treemux'
 ```
 
 - The first line sets a separate nvim init file for the tree to separate from the editor.
     - This contains some plugins to interact neovim in another pane.
     - You can customise the tree by copying the `treemux_init.lua` file somewhere outside the repo and modifying the file.
-    - If your tmux config is in `~/.config/tmux/`, TPM installs plugins there, so use `~/.config/tmux/plugins/treemux/configs/treemux_init.lua` instead.
+    - TPM sets `$TMUX_PLUGIN_MANAGER_PATH` to its plugin directory. Keep the single quotes, so that tmux doesn't expand it too early.
 
 Optionally, consider setting these options in your `.tmux.conf` (they should be set before the `set -g @plugin 'kiyoon/treemux'` line):
 
