@@ -66,6 +66,7 @@ set -g @plugin 'kiyoon/treemux'
 - The first line sets a separate nvim init file for the tree to separate from the editor.
     - This contains some plugins to interact neovim in another pane.
     - You can customise the tree by copying the `treemux_init.lua` file somewhere outside the repo and modifying the file.
+    - If your tmux config is in `~/.config/tmux/`, TPM installs plugins there, so use `~/.config/tmux/plugins/treemux/configs/treemux_init.lua` instead.
 
 Optionally, consider setting these options in your `.tmux.conf` (they should be set before the `set -g @plugin 'kiyoon/treemux'` line):
 
