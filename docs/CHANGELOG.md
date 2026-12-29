@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.2.2] - 2026-12-29
+### :bug: Bug Fixes
+- [`50dbddb`](https://github.com/kiyoon/treemux/commit/50dbddb5ef7ff9d2381d51477d7d53e64d3819fd) - sidebar on the right fails to open the tree *(PR [#21](https://github.com/kiyoon/treemux/pull/21) by [@HJulio](https://github.com/HJulio))*
+- [`f7d6d1e`](https://github.com/kiyoon/treemux/commit/f7d6d1e2eda619a379cd3a1b6f919848b21f1f6b) - escape file and directory names in commands *(PR [#22](https://github.com/kiyoon/treemux/pull/22) by [@kiyoon](https://github.com/kiyoon))*
+- [`bc80f96`](https://github.com/kiyoon/treemux/commit/bc80f9666bb9713418e0661f747d687ed25733f1) - follow directories with spaces and special characters *(PR [#23](https://github.com/kiyoon/treemux/pull/23) by [@kiyoon](https://github.com/kiyoon))*
+- [`6154732`](https://github.com/kiyoon/treemux/commit/615473215dc216b021c1b365afc773b5516ba89f) - show a message when the init file is not found *(PR [#24](https://github.com/kiyoon/treemux/pull/24) by [@kiyoon](https://github.com/kiyoon))*
+- [`1515a65`](https://github.com/kiyoon/treemux/commit/1515a65ac55ee7bd86f3ea5027c50ea295e300d0) - check init file paths with environment variables *(PR [#25](https://github.com/kiyoon/treemux/pull/25) by [@kiyoon](https://github.com/kiyoon))*
+
+
 ## [v0.2.1] - 2026-03-10
 ### :bug: Bug Fixes
 - [`9b6d13f`](https://github.com/kiyoon/treemux/commit/9b6d13f313c5b6760cb1a0f9887e8a30601b4563) - nvim-tree sidebar opening at parent directory *(PR [#17](https://github.com/kiyoon/treemux/pull/17) by [@kiyoon](https://github.com/kiyoon))*
@@ -32,3 +41,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 [v0.2.0]: https://github.com/kiyoon/treemux/compare/v0.1.1...v0.2.0
 [v0.2.1]: https://github.com/kiyoon/treemux/compare/v0.2.0...v0.2.1
+[v0.2.2]: https://github.com/kiyoon/treemux/compare/v0.2.1...v0.2.2
